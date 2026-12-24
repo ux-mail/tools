@@ -20,9 +20,6 @@
         .filter-options { display: flex; gap: 15px; margin-top: 8px; font-size: 11px; color: var(--gray); align-items: center; }
         .filter-options input { cursor: pointer; }
 
-        /* GROUP STYLING */
-        .pass-group-header { font-size: 11px; color: #fff; background: #1e293b; padding: 6px 12px; border-radius: 8px; margin: 15px 0 6px 0; font-weight: bold; letter-spacing: 0.5px; display: inline-block; border-left: 3px solid #3b82f6; }
-
         /* LIST ROW */
         .acc-row { background: var(--card); border: 1px solid var(--border); border-radius: 12px; padding: 12px; margin-bottom: 8px; display: grid; grid-template-columns: 25px 1fr auto; gap: 12px; align-items: center; transition: 0.2s; }
         .acc-row.checked { opacity: 0.3; background: #000; border-style: dashed; }
@@ -101,7 +98,6 @@
             let key = parts[1] ? parts[1].trim() : "";
             let password = parts[2] ? parts[2].trim() : "";
 
-            // Lewati baris jika terikut menyalin baris judul besar atau subheader
             if (email === "DATA GMAIL" || email.toLowerCase() === "mail" || key.toLowerCase() === "2fa key") {
                 return;
             }
@@ -147,43 +143,28 @@
                 return matchQuery && matchHide;
             });
 
-        let groups = {};
         filteredDb.forEach(acc => {
-            let passKey = acc.password || "TANPA SANDI";
-            if (!groups[passKey]) {
-                groups[passKey] = [];
-            }
-            groups[passKey].push(acc);
+            const row = document.createElement('div');
+            row.className = `acc-row ${acc.done ? 'checked' : ''}`;
+            row.innerHTML = `
+                <div class="acc-no">${acc.originalIndex + 1}</div>
+                <div class="acc-info">
+                    <div class="acc-mail">${acc.email}</div>
+                    <div class="acc-sub-info">KEY: ${acc.key} ${acc.password ? '• PASS: ' + acc.password : ''}</div>
+                </div>
+                <div class="action-group">
+                    <button class="btn-small" onclick="copyValue('${acc.email}', this, 'MAIL')">MAIL</button>
+                    <button class="btn-small" onclick="copyValue('${acc.key}', this, 'KEY')">KEY</button>
+                    ${acc.password ? `<button class="btn-small" style="background:#3b82f6;" onclick="copyValue('${acc.password}', this, 'PASS')">PASS</button>` : ''}
+                    <div class="otp-display" id="otp-${acc.originalIndex}">------</div>
+                    <button class="btn-small btn-otp" onclick="copyOTP(${acc.originalIndex}, this)">OTP</button>
+                    <button class="btn-small btn-check ${acc.done ? 'is-done' : ''}" onclick="toggleDone(${acc.originalIndex})">${acc.done ? '✓' : 'Check'}</button>
+                    <button class="btn-small btn-del" onclick="deleteAccount(${acc.originalIndex})">DEL</button>
+                </div>
+            `;
+            listEl.appendChild(row);
         });
 
-        for (let pass in groups) {
-            const header = document.createElement('div');
-            header.className = 'pass-group-header';
-            header.innerText = `SANDI: ${pass} (${groups[pass].length} Akun)`;
-            listEl.appendChild(header);
-
-            groups[pass].forEach(acc => {
-                const row = document.createElement('div');
-                row.className = `acc-row ${acc.done ? 'checked' : ''}`;
-                row.innerHTML = `
-                    <div class="acc-no">${acc.originalIndex + 1}</div>
-                    <div class="acc-info">
-                        <div class="acc-mail">${acc.email}</div>
-                        <div class="acc-sub-info">KEY: ${acc.key} ${acc.password ? '• PASS: ' + acc.password : ''}</div>
-                    </div>
-                    <div class="action-group">
-                        <button class="btn-small" onclick="copyValue('${acc.email}', this, 'MAIL')">MAIL</button>
-                        <button class="btn-small" onclick="copyValue('${acc.key}', this, 'KEY')">KEY</button>
-                        ${acc.password ? `<button class="btn-small" style="background:#3b82f6;" onclick="copyValue('${acc.password}', this, 'PASS')">PASS</button>` : ''}
-                        <div class="otp-display" id="otp-${acc.originalIndex}">------</div>
-                        <button class="btn-small btn-otp" onclick="copyOTP(${acc.originalIndex}, this)">OTP</button>
-                        <button class="btn-small btn-check ${acc.done ? 'is-done' : ''}" onclick="toggleDone(${acc.originalIndex})">${acc.done ? '✓' : 'Check'}</button>
-                        <button class="btn-small btn-del" onclick="deleteAccount(${acc.originalIndex})">DEL</button>
-                    </div>
-                `;
-                listEl.appendChild(row);
-            });
-        }
         updateCodes();
     }
 
@@ -200,21 +181,12 @@
         }
     }
 
-    // Fungsi eksport dengan format persis seperti Google Sheets Anda
     function exportToSheet(btn) {
         if(db.length === 0) return alert("Tidak ada data untuk diekspor.");
-        
-        // Baris 1: Judul utama di kolom A (atau kolom gabungan)
-        let outputLines = ["DATA GMAIL\t\t"];
-        
-        // Baris 2: Sub-header nama kolom
-        outputLines.push("MAIL\t2FA KEY\tPASSWORD");
-        
-        // Baris 3 dst: Isi datanya
+        let outputLines = ["DATA GMAIL\t\t", "MAIL\t2FA KEY\tPASSWORD"];
         db.forEach(acc => {
             outputLines.push(`${acc.email}\t${acc.key}\t${acc.password}`);
         });
-        
         let txt = outputLines.join('\n');
         
         navigator.clipboard.writeText(txt).then(() => {
